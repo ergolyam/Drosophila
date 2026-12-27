@@ -1,6 +1,21 @@
 use super::*;
 
 #[test]
+fn yggdrasil_version_matches_locked_package() {
+    let lock: toml::Table = toml::from_str(include_str!("../../Cargo.lock")).unwrap();
+    let package = lock["package"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|package| package["name"].as_str() == Some("yggdrasil"))
+        .unwrap();
+    assert_eq!(
+        yggdrasil_version().unwrap(),
+        package["version"].as_str().unwrap()
+    );
+}
+
+#[test]
 fn round_trip_preserves_yggdrasil_and_gui_fields() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("yggdrasil.toml");

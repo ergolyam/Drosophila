@@ -125,6 +125,14 @@ impl StoredConfig {
     }
 }
 
+pub fn yggdrasil_version() -> Option<String> {
+    // Use defaults so that node_info_privacy and custom node_info cannot affect About.
+    let info = YggConfig::default().node_info_json();
+    let info: serde_json::Value = serde_json::from_str(&info).ok()?;
+    let version = info.get("buildversion")?.as_str()?.trim();
+    (!version.is_empty()).then(|| version.to_owned())
+}
+
 pub fn is_flatpak() -> bool {
     Path::new("/.flatpak-info").is_file()
 }
