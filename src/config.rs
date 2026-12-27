@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 #[cfg(not(windows))]
 use directories::ProjectDirs;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -104,6 +104,22 @@ impl Default for StoredConfig {
 }
 
 impl StoredConfig {
+    pub fn validate_for_start(&self) -> Result<()> {
+        // Core::new rejects all incoming peers on a malformed list without failing startup.
+        // The parser error includes the supplied value, so keep it out of logs and dialogs.
+        ensure!(
+            self.yggdrasil.allowed_keys().is_ok(),
+            "Invalid allowed_public_keys entry. Each public key must contain 64 hexadecimal digits."
+        );
+        for option in self.yggdrasil.misplaced_options() {
+            tracing::warn!(
+                "Move `{option}` above [node_info] in yggdrasil.toml. \
+                 Inside [node_info] it has no effect and is visible to other nodes."
+            );
+        }
+        Ok(())
+    }
+
     pub fn regenerate_private_key(&mut self) {
         self.yggdrasil.private_key = YggConfig::generate().private_key;
     }
