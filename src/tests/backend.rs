@@ -143,6 +143,30 @@ async fn proxy_start_stop_can_be_repeated() {
 }
 
 #[tokio::test]
+async fn malformed_allowed_public_keys_prevent_startup() {
+    for invalid in ["not-hex", "abcd"] {
+        let mut config = proxy_config();
+        config.yggdrasil.allowed_public_keys = vec!["ab".repeat(32), invalid.to_owned()];
+        let error = RunningNode::start(config)
+            .await
+            .err()
+            .expect("node started with a malformed allow-list");
+        assert!(error.to_string().contains("allowed_public_keys"));
+        assert!(!error.to_string().contains(invalid));
+    }
+}
+
+#[tokio::test]
+async fn allowed_public_keys_restrict_incoming_peers() {
+    let mut config = proxy_config();
+    config.yggdrasil.allowed_public_keys = vec!["ab".repeat(32)];
+    let node = RunningNode::start(config).await.unwrap();
+    assert!(node.core.is_key_allowed(&[0xab; 32]));
+    assert!(!node.core.is_key_allowed(&[0xcd; 32]));
+    node.close().await;
+}
+
+#[tokio::test]
 async fn pending_registrations_are_aborted_and_joined() {
     let (release, wait) = tokio::sync::oneshot::channel::<()>();
     let handle = tokio::spawn(async move {

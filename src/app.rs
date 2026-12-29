@@ -11,7 +11,9 @@ use gtk::glib::{self, ControlFlow};
 use url::Url;
 
 use crate::backend::{BackendEvent, BackendHandle, NodeMode};
-use crate::config::{ConnectionMode, StoredConfig, config_path, load_or_create, save};
+use crate::config::{
+    ConnectionMode, StoredConfig, config_path, load_or_create, save, yggdrasil_version,
+};
 use crate::discovery::DiscoveredPeer;
 use crate::tray::{Tray, TrayEvent};
 
@@ -955,7 +957,12 @@ impl Ui {
     fn open_about(&self) {
         let builder = gtk::Builder::from_string(include_str!("resources/about_dialog.ui"));
         let about: adw::AboutDialog = object(&builder, "about_dialog").unwrap();
-        about.set_version(env!("CARGO_PKG_VERSION"));
+        let version = env!("CARGO_PKG_VERSION");
+        if let Some(yggdrasil) = yggdrasil_version() {
+            about.set_version(&format!("{version} • Yggdrasil-ng {yggdrasil}"));
+        } else {
+            about.set_version(version);
+        }
         about.present(Some(&self.window));
     }
 }

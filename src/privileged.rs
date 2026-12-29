@@ -130,6 +130,8 @@ impl PrivilegedNode {
         session: u64,
         events: mpsc::UnboundedSender<RemoteEnvelope>,
     ) -> Result<Self> {
+        // Check before requesting elevation. The worker also validates the received config.
+        config.validate_for_start()?;
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
             .await
             .context("binding the privileged worker IPC listener")?;

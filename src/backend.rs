@@ -269,7 +269,7 @@ async fn start_node(
                 node: started,
             }),
             Err(error) => {
-                tracing::error!(%error, "failed to authorize the TUN worker");
+                tracing::error!(%error, "failed to start the TUN worker");
                 let _ = events.send(BackendEvent::Failed(format!("{error:#}")));
                 None
             }
@@ -363,6 +363,7 @@ struct StartedTransports {
 
 impl RunningNode {
     pub(crate) async fn start(mut stored: StoredConfig) -> Result<Self> {
+        stored.validate_for_start()?;
         let mode = match stored.drosophila.mode {
             ConnectionMode::Proxy => NodeMode::Proxy,
             ConnectionMode::Tun => NodeMode::Tun,

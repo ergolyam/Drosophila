@@ -1,11 +1,28 @@
 use super::*;
 
 #[test]
+fn yggdrasil_version_matches_locked_package() {
+    let lock: toml::Table = toml::from_str(include_str!("../../Cargo.lock")).unwrap();
+    let package = lock["package"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|package| package["name"].as_str() == Some("yggdrasil"))
+        .unwrap();
+    assert_eq!(
+        yggdrasil_version().unwrap(),
+        package["version"].as_str().unwrap()
+    );
+}
+
+#[test]
 fn round_trip_preserves_yggdrasil_and_gui_fields() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("yggdrasil.toml");
     let mut expected = StoredConfig::default();
     expected.yggdrasil.peers = vec!["tls://example.com:443".to_owned()];
+    expected.yggdrasil.allowed_public_keys = vec!["ab".repeat(32)];
+    expected.yggdrasil.node_info_privacy = true;
     expected.drosophila.mode = ConnectionMode::Proxy;
     expected.drosophila.tray_enabled = true;
     expected.drosophila.background_enabled = true;
@@ -14,6 +31,12 @@ fn round_trip_preserves_yggdrasil_and_gui_fields() {
     let actual = load_or_create(&path).unwrap();
 
     assert_eq!(actual.yggdrasil.peers, expected.yggdrasil.peers);
+    assert_eq!(
+        actual.yggdrasil.allowed_public_keys,
+        expected.yggdrasil.allowed_public_keys
+    );
+    assert!(actual.yggdrasil.node_info_privacy);
+    assert!(actual.yggdrasil.misplaced_options().is_empty());
     assert_eq!(actual.drosophila.mode, ConnectionMode::Proxy);
     assert!(actual.drosophila.tray_enabled);
     assert!(actual.drosophila.background_enabled);
